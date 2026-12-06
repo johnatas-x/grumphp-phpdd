@@ -1,28 +1,40 @@
 {
-  "name": "johnatas-x/grumphp-phpdd",
-  "description": "Execute phpdd in a grumphp task.",
-  "type": "library",
-  "homepage": "https://github.com/johnatas-x/grumphp-phpdd",
-  "require": {
-    "phpro/grumphp": "2.27.2",
-    "johnatas-x/php-deprecation-detector": "1.4.0"
-  },
-  "authors": [
-    {
-      "name": "Johnatas",
-      "role": "Maintainer"
+    "name": "johnatas-x/grumphp-phpdd",
+    "description": "GrumPHP task running PhpDeprecationDetector (phpdd) to find functionality deprecated or removed in newer PHP versions.",
+    "license": "MIT",
+    "type": "library",
+    "keywords": [
+        "grumphp",
+        "grumphp-extension",
+        "grumphp-task",
+        "phpdd",
+        "deprecation",
+        "php-compatibility"
+    ],
+    "authors": [
+        {
+            "name": "Johnatas",
+            "role": "Maintainer"
+        }
+    ],
+    "homepage": "https://github.com/johnatas-x/grumphp-phpdd",
+    "support": {
+        "issues": "https://github.com/johnatas-x/grumphp-phpdd/issues",
+        "source": "https://github.com/johnatas-x/grumphp-phpdd"
+    },
+    "require": {
+        "johnatas-x/php-deprecation-detector": "^1.5",
+        "phpro/grumphp": "~2.27.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "GrumphpPhpdd\\": "src/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "phpro/grumphp": false
+        },
+        "sort-packages": true
     }
-  ],
-  "support": {
-    "issues": "https://github.com/johnatas-x/grumphp-phpdd/issues",
-    "source": "https://github.com/johnatas-x/grumphp-phpdd"
-  },
-  "autoload": {
-    "psr-4": {"GrumphpPhpdd\\": "src/"}
-  },
-  "config": {
-    "allow-plugins": {
-      "phpro/grumphp": true
-    }
-  }
 }

@@ -14,91 +14,77 @@ use GrumPHP\Task\Context\RunContext;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Phpdd task.
+ * Runs PhpDeprecationDetector (phpdd) on the changed files.
  */
 final class Phpdd extends AbstractExternalTask
 {
+    public static function getConfigurableOptions(): ConfigOptionsResolver
+    {
+        $resolver = new OptionsResolver();
 
-  public static function getConfigurableOptions(): ConfigOptionsResolver {
-    $resolver = new OptionsResolver();
+        $resolver->setDefaults([
+            'files' => [],
+            'target' => '',
+            'after' => '',
+            'exclude' => [],
+            'max_size' => '',
+            'file_extensions' => [
+                'php',
+                'php5',
+                'phtml',
+            ],
+            'skip_checks' => [],
+        ]);
 
-    $resolver->setDefaults([
-      'files' => [],
-      'target' => '',
-      'after' => '',
-      'exclude' => [],
-      'max_size' => '',
-      'file_extensions' => [
-        'php',
-        'php5',
-        'phtml'
-      ],
-      'skip_checks' => [],
-    ]);
+        $resolver->addAllowedTypes('files', ['array']);
+        $resolver->addAllowedTypes('target', ['string', 'null']);
+        $resolver->addAllowedTypes('after', ['string', 'null']);
+        $resolver->addAllowedTypes('exclude', ['array']);
+        $resolver->addAllowedTypes('max_size', ['string', 'null']);
+        $resolver->addAllowedTypes('file_extensions', ['array']);
+        $resolver->addAllowedTypes('skip_checks', ['array']);
 
-    $resolver->addAllowedTypes('files', ['array']);
-    $resolver->addAllowedTypes('target', ['string', 'null']);
-    $resolver->addAllowedTypes('after', ['string', 'null']);
-    $resolver->addAllowedTypes('exclude', ['array']);
-    $resolver->addAllowedTypes('max_size', ['string', 'null']);
-    $resolver->addAllowedTypes('file_extensions', ['array']);
-    $resolver->addAllowedTypes('skip_checks', ['array']);
-
-    return ConfigOptionsResolver::fromOptionsResolver($resolver);
-  }
-
-  public function canRunInContext(ContextInterface $context): bool
-  {
-    return $context instanceof GitPreCommitContext || $context instanceof RunContext;
-  }
-
-  public function run(ContextInterface $context): TaskResultInterface
-  {
-    $config = $this->getConfig()->getOptions();
-
-    $files_path = $config['files'];
-    $extensions = $config['file_extensions'];
-
-    $files = $context->getFiles();
-    if (\count($files_path)) {
-      $files = $files->paths($files_path);
-    }
-    $files = $files->extensions($extensions);
-
-    if (0 === \count($files)) {
-      return TaskResult::createSkipped($this, $context);
+        return ConfigOptionsResolver::fromOptionsResolver($resolver);
     }
 
-    $arguments = $this->processBuilder->createArgumentsForCommand('phpdd');
-    $arguments->addFiles($files);
-    $arguments->add('--no-interaction');
-    $arguments->addOptionalCommaSeparatedArgument('--file-extensions=%s', $extensions);
-    $arguments->addOptionalCommaSeparatedArgument('--exclude=%s', $config['exclude']);
-
-    $string_opt_args = ['target', 'after', 'max_size'];
-    $array_opt_args = ['exclude', 'skip_checks'];
-
-    foreach ($string_opt_args as $string_opt_arg) {
-      if (!empty($config[$string_opt_arg])) {
-        $arguments->addOptionalArgument("--$string_opt_arg=%s", $config[$string_opt_arg]);
-      }
+    public function canRunInContext(ContextInterface $context): bool
+    {
+        return $context instanceof GitPreCommitContext || $context instanceof RunContext;
     }
 
-    foreach ($array_opt_args as $array_opt_arg) {
-      if (!empty($config[$array_opt_arg])) {
-        $arg_name = str_replace('_', '-', $array_opt_arg);
-        $arguments->addOptionalCommaSeparatedArgument("--$arg_name=%s", $config[$array_opt_arg]);
-      }
+    public function run(ContextInterface $context): TaskResultInterface
+    {
+        $config = $this->getConfig()->getOptions();
+
+        $files = $context->getFiles();
+        if ($config['files'] !== []) {
+            $files = $files->paths($config['files']);
+        }
+        $files = $files->extensions($config['file_extensions']);
+
+        if (\count($files) === 0) {
+            return TaskResult::createSkipped($this, $context);
+        }
+
+        $arguments = $this->processBuilder->createArgumentsForCommand('phpdd');
+        $arguments->addFiles($files);
+        $arguments->add('--no-interaction');
+        $arguments->addOptionalCommaSeparatedArgument('--file-extensions=%s', $config['file_extensions']);
+        $arguments->addOptionalCommaSeparatedArgument('--exclude=%s', $config['exclude']);
+        $arguments->addOptionalCommaSeparatedArgument('--skip-checks=%s', $config['skip_checks']);
+        foreach (['target', 'after', 'max_size'] as $option) {
+            if ((string) $config[$option] !== '') {
+                $arguments->add(\sprintf('--%s=%s', str_replace('_', '-', $option), $config[$option]));
+            }
+        }
+
+        $process = $this->processBuilder->buildProcess($arguments);
+        $process->run();
+
+        if (!$process->isSuccessful()) {
+            return TaskResult::createFailed($this, $context, $this->formatter->format($process));
+        }
+
+        return TaskResult::createPassed($this, $context);
     }
-
-    $process = $this->processBuilder->buildProcess($arguments);
-    $process->run();
-
-    if (!$process->isSuccessful()) {
-      return TaskResult::createFailed($this, $context, $this->formatter->format($process));
-    }
-
-    return TaskResult::createPassed($this, $context);
-  }
-
 }

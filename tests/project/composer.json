@@ -1,0 +1,13 @@
+{
+    "name": "test/project",
+    "description": "Smoke test project.",
+    "type": "project",
+    "license": "proprietary",
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": {
+            "phpro/grumphp": true
+        }
+    }
+}

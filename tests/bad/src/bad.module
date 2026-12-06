@@ -1,0 +1,6 @@
+<?php
+
+function bad_to_utf8($value)
+{
+    return utf8_encode($value);
+}

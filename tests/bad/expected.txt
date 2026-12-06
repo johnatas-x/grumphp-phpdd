@@ -1,0 +1,1 @@
+Function utf8_encode() is removed.

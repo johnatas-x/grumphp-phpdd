@@ -1,0 +1,13 @@
+grumphp:
+  ascii: ~
+  hide_circumvention_tip: true
+  extensions:
+    - GrumphpPhpdd\ExtensionLoader
+  tasks:
+    phpdd:
+      files: [ src ]
+      target: '8.5'
+      after: '8.0'
+      max_size: 1mb
+      exclude: [ vendor ]
+      file_extensions: [ php, module ]
